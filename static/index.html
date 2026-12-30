@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Музлото — Новогодняя музыкальная игра</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/tokens.css" />
+  <style>
+    body {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-8) var(--space-6);
+      background-color: var(--bg-base);
+    }
+
+    .hero {
+      width: 100%;
+      max-width: 1120px;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      align-items: center;
+      gap: var(--space-12);
+    }
+
+    .hero-copy {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .wordmark {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--gold-primary);
+      margin-bottom: var(--space-6);
+      letter-spacing: -0.01em;
+    }
+
+    .hero-copy h1 {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 4.2vw, 50px);
+      font-weight: 500;
+      color: var(--text-primary);
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      margin-bottom: var(--space-4);
+    }
+
+    .hero-sub {
+      color: var(--text-secondary);
+      font-size: 17px;
+      line-height: 1.55;
+      max-width: 44ch;
+      margin-bottom: var(--space-8);
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-3);
+      margin-bottom: var(--space-8);
+    }
+
+    .hero-actions .btn {
+      height: 48px;
+      padding: 0 var(--space-5);
+      font-size: 15px;
+    }
+
+    .role-notes {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-6);
+      padding-top: var(--space-6);
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .role-note strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin-bottom: var(--space-1);
+    }
+
+    .role-note span {
+      display: block;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    /* Правая колонка: превью продукта (винил + карточка 5x5) */
+    .hero-preview {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .preview-vinyl {
+      position: absolute;
+      left: 0;
+      width: 248px;
+      height: 248px;
+      border-radius: 50%;
+      background:
+        conic-gradient(
+          from 35deg,
+          rgba(255, 255, 255, 0.05) 0deg,
+          transparent 48deg,
+          transparent 175deg,
+          rgba(255, 255, 255, 0.04) 215deg,
+          transparent 265deg,
+          rgba(255, 255, 255, 0.05) 360deg
+        ),
+        repeating-radial-gradient(circle, #141917 0px, #141917 2px, #0A0D0C 3px, #0A0D0C 6px);
+      border: 1px solid rgba(245, 239, 225, 0.12);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.48);
+      display: grid;
+      place-items: center;
+      z-index: 1;
+    }
+
+    .preview-vinyl-label {
+      width: 42%;
+      height: 42%;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #7E2530 0%, #5F1A22 100%);
+      border: 2px solid rgba(229, 195, 130, 0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .preview-vinyl-label::after {
+      content: '';
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--bg-base);
+      border: 1px solid rgba(245, 239, 225, 0.25);
+      margin-top: 4px;
+    }
+
+    .preview-vinyl-num {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--gold-bright);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .preview-card {
+      position: relative;
+      z-index: 2;
+      width: 344px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-xl);
+      padding: var(--space-4);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+    }
+
+    .preview-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--space-3);
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .preview-card-head strong {
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .preview-card-head span {
+      color: var(--gold-primary);
+    }
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: var(--space-1);
+    }
+
+    .p-cell {
+      aspect-ratio: 1;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2px;
+      font-size: 9px;
+      font-weight: 500;
+      line-height: 1.1;
+      color: var(--text-primary);
+      position: relative;
+    }
+
+    .p-cell.marked {
+      background: var(--ruby-tint);
+      border-color: var(--ruby-primary);
+      color: var(--text-secondary);
+    }
+
+    .p-cell.bingo {
+      background: var(--gold-tint);
+      border-color: var(--gold-primary);
+      color: var(--text-primary);
+    }
+
+    .p-stamp {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ruby-bright);
+    }
+
+    .p-cell.bingo .p-stamp {
+      background: var(--gold-primary);
+    }
+
+    @media (max-width: 920px) {
+      .hero {
+        grid-template-columns: 1fr;
+        gap: var(--space-8);
+      }
+
+      .hero-preview {
+        justify-content: center;
+        padding-top: var(--space-2);
+      }
+
+      .preview-vinyl {
+        display: none;
+      }
+
+      .preview-card {
+        width: 100%;
+        max-width: 360px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      body {
+        padding: var(--space-6) var(--space-4);
+      }
+
+      .role-notes {
+        grid-template-columns: 1fr;
+        gap: var(--space-4);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="hero">
+    <div class="hero-copy">
+      <div class="wordmark">Музлото</div>
+      <h1>Музыкальное лото на большом экране и в телефонах</h1>
+      <p class="hero-sub">
+        Ведущий включает треки на ТВ, участники зачёркивают исполнителей на карточке 5×5 и собирают Бинго без лишней подготовки.
+      </p>
+
+      <div class="hero-actions">
+        <a href="/tv" class="btn btn-gold">
+          <span id="icon-tv"></span>
+          <span>Открыть на ТВ</span>
+        </a>
+        <a href="/play" class="btn">
+          <span id="icon-phone"></span>
+          <span>Войти с телефона</span>
+        </a>
+      </div>
+
+      <div class="role-notes">
+        <div class="role-note">
+          <strong>Экран ведущего</strong>
+          <span>Плеер с винилом, QR-код комнаты, караоке и таблица лидеров</span>
+        </div>
+        <div class="role-note">
+          <strong>Карточка игрока</strong>
+          <span>Уникальная сетка 5×5 с проверкой сыгравших артистов</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-preview" aria-hidden="true">
+      <div class="preview-vinyl">
+        <div class="preview-vinyl-label">
+          <span class="preview-vinyl-num">№ 07</span>
+        </div>
+      </div>
+
+      <div class="preview-card">
+        <div class="preview-card-head">
+          <strong>Карточка игрока</strong>
+          <span>Бинго 1 / 12</span>
+        </div>
+        <div class="preview-grid">
+          <div class="p-cell">Zivert</div>
+          <div class="p-cell marked"><span class="p-stamp"></span>Баста</div>
+          <div class="p-cell">Кино</div>
+          <div class="p-cell">Земфира</div>
+          <div class="p-cell">МакSим</div>
+
+          <div class="p-cell bingo"><span class="p-stamp"></span>Artik &amp; Asti</div>
+          <div class="p-cell bingo"><span class="p-stamp"></span>Монеточка</div>
+          <div class="p-cell bingo"><span class="p-stamp"></span>Сплин</div>
+          <div class="p-cell bingo"><span class="p-stamp"></span>Би-2</div>
+          <div class="p-cell bingo"><span class="p-stamp"></span>Мумий Тролль</div>
+
+          <div class="p-cell">Ёлка</div>
+          <div class="p-cell">JONY</div>
+          <div class="p-cell marked"><span class="p-stamp"></span>Руки Вверх</div>
+          <div class="p-cell">Звери</div>
+          <div class="p-cell">Serebro</div>
+
+          <div class="p-cell">Градусы</div>
+          <div class="p-cell">FEDUK</div>
+          <div class="p-cell">Тату</div>
+          <div class="p-cell marked"><span class="p-stamp"></span>Меладзе</div>
+          <div class="p-cell">Агата Кристи</div>
+
+          <div class="p-cell">Нюша</div>
+          <div class="p-cell">Rauf &amp; Faik</div>
+          <div class="p-cell">Ленинград</div>
+          <div class="p-cell">Браво</div>
+          <div class="p-cell">Чайф</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/static/js/icons.js"></script>
+  <script>
+    document.getElementById('icon-tv').innerHTML = window.MeloIcons.tv;
+    document.getElementById('icon-phone').innerHTML = window.MeloIcons.phone;
+  </script>
+</body>
+</html>

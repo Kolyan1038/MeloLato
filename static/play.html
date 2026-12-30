@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Музлото — Карточка участника</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/tokens.css" />
+  <link rel="stylesheet" href="/static/css/player.css" />
+</head>
+<body class="player-body">
+
+  <!-- 1. Ввод кода комнаты (если зашли через /play) -->
+  <section id="screen-code" class="mobile-screen hidden">
+    <div class="join-card">
+      <h1>Музлото</h1>
+      <div>
+        <label class="field-label" for="input-room-code">Код игры с экрана ТВ</label>
+        <input
+          id="input-room-code"
+          class="mobile-input code-input tabular"
+          type="text"
+          inputmode="numeric"
+          maxlength="5"
+          placeholder="0000"
+        />
+      </div>
+      <div id="code-error" class="join-error"></div>
+      <button id="btn-check-code" class="btn btn-gold btn-join-submit">
+        Продолжить
+      </button>
+    </div>
+  </section>
+
+  <!-- 2. Имя и выбор аватарки -->
+  <section id="screen-profile" class="mobile-screen hidden">
+    <div class="join-card">
+      <h1>Вход в игру</h1>
+
+      <div class="avatar-preview-wrap">
+        <div id="avatar-preview" class="avatar-preview-circle"></div>
+        <span id="avatar-preview-label" class="avatar-preview-label">Мандаринка в шапке</span>
+      </div>
+
+      <div>
+        <label class="field-label" for="input-player-name">Ваше имя</label>
+        <input
+          id="input-player-name"
+          class="mobile-input"
+          type="text"
+          maxlength="24"
+          placeholder="Например, Оля"
+        />
+      </div>
+
+      <div>
+        <span class="field-label">Выберите аватарку</span>
+        <div id="avatar-grid" class="avatar-grid"></div>
+      </div>
+
+      <div id="profile-error" class="join-error"></div>
+      <button id="btn-join-game" class="btn btn-gold btn-join-submit">
+        Войти в игру
+      </button>
+    </div>
+  </section>
+
+  <!-- 3. Ожидание старта -->
+  <section id="screen-waiting" class="mobile-screen hidden">
+    <div class="waiting-box">
+      <div id="waiting-avatar" class="waiting-avatar"></div>
+      <h2 id="waiting-name" class="display-font waiting-title"></h2>
+      <p class="waiting-subtitle">
+        Вы в комнате, ждём старт игры на ТВ
+      </p>
+    </div>
+  </section>
+
+  <!-- 4. Карточка 5x5 -->
+  <section id="screen-card" class="mobile-screen card-screen hidden">
+    <header class="card-header">
+      <div class="player-pill">
+        <div id="header-avatar" class="player-pill-avatar"></div>
+        <span id="header-name" class="player-pill-name"></span>
+      </div>
+      <div class="header-badges">
+        <span id="badge-track" class="mini-badge tabular">№1</span>
+        <span id="badge-bingo" class="mini-badge gold tabular">Бинго 0 / 12</span>
+      </div>
+    </header>
+
+    <div class="bingo-board-wrap">
+      <div id="bingo-grid" class="bingo-grid"></div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast hidden">Этот исполнитель ещё не играл</div>
+
+  <div id="longpress-popover" class="longpress-popover hidden">
+    <div class="longpress-box">
+      <h3 id="lp-artist"></h3>
+    </div>
+  </div>
+
+  <script src="/static/js/icons.js"></script>
+  <script src="/static/js/avatars.js"></script>
+  <script src="/static/js/player.js"></script>
+</body>
+</html>

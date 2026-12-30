@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Музлото — Экран ведущего (ТВ)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/tokens.css" />
+  <link rel="stylesheet" href="/static/css/tv.css" />
+</head>
+<body class="tv-body">
+
+  <!-- 1. Экран настройки игры -->
+  <section id="screen-setup" class="tv-screen">
+    <div class="setup-wrap">
+      <div class="setup-header">
+        <h1>Музлото</h1>
+        <span id="demo-pill" class="demo-pill hidden">Демо-режим (без токена)</span>
+      </div>
+
+      <div class="setup-section">
+        <span class="setup-label">Плейлист</span>
+        <div class="choice-row">
+          <button type="button" class="choice-card active" data-playlist="default">
+            <strong>Плейлист по умолчанию</strong>
+            <span id="default-count-label">114 треков · загрузка...</span>
+          </button>
+          <button type="button" class="choice-card" data-playlist="custom">
+            <strong>Свой плейлист</strong>
+            <span>Вставьте ссылку на плейлист Яндекс Музыки</span>
+          </button>
+        </div>
+        <input
+          id="custom-playlist-url"
+          type="url"
+          class="url-input hidden"
+          placeholder="https://music.yandex.ru/users/.../playlists/..."
+        />
+      </div>
+
+      <div class="setup-section">
+        <span class="setup-label">Режим карточек</span>
+        <div class="choice-row">
+          <button type="button" class="choice-card active" data-mode="electronic">
+            <strong>Электронные карточки</strong>
+            <span>Игроки заходят с телефонов по QR-коду (от 25 уникальных исполнителей)</span>
+          </button>
+          <button type="button" class="choice-card" data-mode="paper">
+            <strong>Бумажные карточки</strong>
+            <span>Сразу открывается плеер без комнаты и телефонов</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="setup-error" class="setup-error"></div>
+
+      <button id="btn-create-room" class="btn btn-gold btn-create-room">
+        Создать игру
+      </button>
+    </div>
+  </section>
+
+  <!-- 2. Лобби (для электронных карточек) -->
+  <section id="screen-lobby" class="tv-screen hidden">
+    <header class="tv-topbar">
+      <div class="tv-brand">
+        <h1>Музлото</h1>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-start-game" class="btn btn-gold">
+          Начать игру
+        </button>
+      </div>
+    </header>
+
+    <div class="lobby-grid">
+      <div class="qr-panel">
+        <div class="qr-frame">
+          <img id="lobby-qr-img" alt="QR-код для входа" />
+        </div>
+        <div class="room-code-label">Код комнаты</div>
+        <div id="lobby-room-code" class="room-code-big tabular">0000</div>
+        <p class="qr-hint">
+          Наведите камеру телефона на QR-код или введите код на сайте
+        </p>
+      </div>
+
+      <div class="players-panel">
+        <div class="players-panel-header">
+          <h2>Участники</h2>
+          <span id="lobby-players-count" class="lb-badge tabular">0</span>
+        </div>
+        <div id="lobby-players-grid" class="lobby-players-grid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Игровой экран -->
+  <section id="screen-game" class="tv-screen hidden">
+    <header class="tv-topbar">
+      <div class="tv-brand">
+        <h1>Музлото</h1>
+        <button id="btn-show-qr-modal" class="code-pill tabular hidden" title="Показать QR-код">
+          <span id="icon-qr-pill"></span>
+          <span>Код: <strong id="game-room-code">0000</strong></span>
+        </button>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-history" class="btn">
+          <span id="icon-history"></span>
+          <span>История</span>
+        </button>
+        <button id="btn-restart" class="btn">
+          <span id="icon-shuffle"></span>
+          <span>Сначала и перемешать</span>
+        </button>
+        <button id="btn-end-game" class="btn btn-ruby">
+          <span id="icon-flag"></span>
+          <span>Закончить игру</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="game-grid" class="game-grid">
+      <!-- Левая колонка: Сцена, Винил / Караоке, Плеер (без лишних рамок) -->
+      <div class="stage-panel">
+        <div id="vinyl-stage" class="vinyl-stage">
+          <div id="vinyl-disc" class="vinyl-disc">
+            <div class="vinyl-label">
+              <span id="vinyl-track-num" class="vinyl-track-num tabular">№1</span>
+              <img id="vinyl-cover" class="hidden" alt="Обложка трека" />
+            </div>
+          </div>
+
+          <div class="answer-box">
+            <div id="answer-hidden-hint" class="answer-hidden-hint">
+              Трек №<span id="hint-track-num" class="tabular">1</span> из <span id="hint-total-tracks" class="tabular">114</span> — нажмите «Ответ», чтобы раскрыть
+            </div>
+            <div id="answer-revealed-box" class="hidden">
+              <div id="answer-title" class="answer-title"></div>
+              <div id="answer-artist" class="answer-artist"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="karaoke-stage" class="karaoke-stage hidden">
+          <div id="karaoke-prev" class="karaoke-line-prev"></div>
+          <div id="karaoke-current" class="karaoke-line-current">Загрузка текста...</div>
+          <div id="karaoke-next" class="karaoke-line-next"></div>
+        </div>
+
+        <div class="player-controls-wrap">
+          <div class="progress-row">
+            <span id="time-current" class="tabular">0:00</span>
+            <div
+              id="progress-slider"
+              class="custom-slider progress-slider"
+              role="slider"
+              tabindex="0"
+              aria-label="Прогресс трека"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+            >
+              <div class="slider-track">
+                <div class="slider-fill" id="progress-fill"></div>
+              </div>
+              <div class="slider-thumb" id="progress-thumb"></div>
+            </div>
+            <span id="time-total" class="tabular">0:00</span>
+          </div>
+
+          <div class="controls-row">
+            <div class="controls-group">
+              <button id="btn-prev" class="btn btn-icon" title="Предыдущий трек"></button>
+              <button id="btn-play" class="btn btn-gold btn-play-main" title="Воспроизвести / Пауза"></button>
+              <button id="btn-next" class="btn btn-icon" title="Следующий трек"></button>
+            </div>
+
+            <div class="controls-group">
+              <button id="btn-answer" class="btn">
+                <span id="icon-eye"></span>
+                <span>Ответ</span>
+              </button>
+              <button id="btn-karaoke" class="btn">
+                <span id="icon-mic"></span>
+                <span>Караоке</span>
+              </button>
+            </div>
+
+            <div class="volume-wrap">
+              <button id="btn-mute" class="btn btn-ghost btn-icon" title="Звук"></button>
+              <div
+                id="volume-slider"
+                class="custom-slider volume-slider"
+                role="slider"
+                tabindex="0"
+                aria-label="Громкость"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="85"
+              >
+                <div class="slider-track">
+                  <div class="slider-fill" id="volume-fill" style="width: 85%;"></div>
+                </div>
+                <div class="slider-thumb" id="volume-thumb" style="left: 85%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Правая колонка: Таблица лидеров -->
+      <aside id="leaderboard-panel" class="leaderboard-panel">
+        <h2>Таблица лидеров</h2>
+        <div id="leaderboard-list" class="leaderboard-list"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Модалка истории треков -->
+  <div id="modal-history" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Прослушанные треки</h3>
+        <button id="btn-close-history" class="btn btn-ghost btn-icon" title="Закрыть"></button>
+      </div>
+      <div id="history-list" class="history-list"></div>
+    </div>
+  </div>
+
+  <!-- Модалка QR-кода для позднего входа -->
+  <div id="modal-qr" class="modal-backdrop hidden">
+    <div class="modal-card modal-qr-card">
+      <div class="modal-header">
+        <h3>Вход в комнату</h3>
+        <button id="btn-close-qr" class="btn btn-ghost btn-icon" title="Закрыть"></button>
+      </div>
+      <div class="qr-frame">
+        <img id="modal-qr-img" alt="QR-код комнаты" />
+      </div>
+      <div id="modal-room-code" class="room-code-big tabular">0000</div>
+    </div>
+  </div>
+
+  <!-- Финальный оверлей при завершении игры -->
+  <div id="modal-finish" class="modal-backdrop hidden">
+    <div class="modal-card modal-finish-card">
+      <div class="modal-header">
+        <h3>Игра завершена</h3>
+      </div>
+      <div id="finish-leaderboard" class="history-list"></div>
+      <button id="btn-new-game" class="btn btn-gold btn-create-room" style="margin-top: 24px;">
+        Новая игра
+      </button>
+    </div>
+  </div>
+
+  <!-- Оверлей БИНГО + Салют -->
+  <div id="bingo-overlay" class="bingo-overlay hidden">
+    <canvas id="fireworks-canvas"></canvas>
+    <div class="bingo-banner">
+      <div id="bingo-avatar" class="bingo-avatar-big"></div>
+      <div id="bingo-title" class="bingo-title-big">Бинго №1</div>
+      <div id="bingo-name" class="bingo-name-big"></div>
+    </div>
+  </div>
+
+  <audio id="tv-audio" preload="auto"></audio>
+
+  <script src="/static/js/icons.js"></script>
+  <script src="/static/js/avatars.js"></script>
+  <script src="/static/js/fireworks.js"></script>
+  <script src="/static/js/tv.js"></script>
+</body>
+</html>

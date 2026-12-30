@@ -1,0 +1,203 @@
+:root {
+  /* Фоны (глубокий хвойно-графитовый) */
+  --bg-base: #0B1713;
+  --bg-surface: #11201B;
+  --bg-elevated: #172B24;
+  --bg-hover: #1E362E;
+
+  /* Тихие нейтральные волосяные рамки */
+  --border-subtle: rgba(245, 239, 225, 0.08);
+  --border-strong: rgba(245, 239, 225, 0.14);
+  --border-accent: rgba(229, 195, 130, 0.34);
+  --border-bingo: #E5C382;
+
+  /* Три роли текста */
+  --text-primary: #F5EFE1;
+  --text-secondary: #B4C0B9;
+  --text-muted: #7C8D84;
+
+  /* Акценты: матовое золото / шампанское */
+  --gold-primary: #E5C382;
+  --gold-bright: #F0D49A;
+  --gold-dim: #9E824D;
+  --gold-tint: rgba(229, 195, 130, 0.10);
+
+  /* Акценты: рубиново-ягодный */
+  --ruby-primary: #C83E4D;
+  --ruby-bright: #D94E5D;
+  --ruby-dark: #6E1F28;
+  --ruby-tint: rgba(200, 62, 77, 0.16);
+
+  /* Статусы */
+  --status-success: #4CC38A;
+  --status-error: #E5484D;
+
+  /* Светлая подложка строго для QR-кода */
+  --qr-paper: #F8F3E8;
+
+  /* Сетка 4px */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Вложенные радиусы */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+
+  /* Типографика и единая кривая движения */
+  --font-display: 'Unbounded', 'Onest', sans-serif;
+  --font-ui: 'Onest', -apple-system, BlinkMacSystemFont, sans-serif;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.display-font {
+  font-family: var(--font-display);
+}
+
+.hidden {
+  display: none !important;
+}
+
+.avatar-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid var(--gold-primary);
+  background: var(--bg-elevated);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Кнопки с единой базовой линией и выравниванием иконок */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 44px;
+  padding: 0 var(--space-4);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  box-shadow: inset 0 1px 0 rgba(245, 239, 225, 0.08);
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out), background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out), opacity 160ms var(--ease-out);
+  user-select: none;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 2px;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-gold {
+  background: var(--gold-primary);
+  color: #0B1713;
+  border-color: var(--gold-primary);
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.btn-gold:hover:not(:disabled) {
+  background: var(--gold-bright);
+  border-color: var(--gold-bright);
+}
+
+.btn-ruby {
+  background: var(--ruby-primary);
+  color: var(--text-primary);
+  border-color: rgba(245, 239, 225, 0.14);
+  box-shadow: inset 0 1px 0 rgba(245, 239, 225, 0.12);
+}
+
+.btn-ruby:hover:not(:disabled) {
+  background: var(--ruby-bright);
+  border-color: rgba(245, 239, 225, 0.22);
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: var(--border-subtle);
+  color: var(--text-secondary);
+  box-shadow: none;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.btn > span {
+  display: inline-flex;
+  align-items: center;
+}
+
+.btn svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

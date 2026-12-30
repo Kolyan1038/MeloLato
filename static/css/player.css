@@ -1,0 +1,406 @@
+body.player-body {
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-base);
+}
+
+.mobile-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4);
+  min-height: 0;
+  max-width: 520px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* ---------- Вход ---------- */
+.join-card {
+  margin: auto 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-2xl);
+  padding: var(--space-6) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.join-card h1 {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 500;
+  color: var(--text-primary);
+  text-align: center;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.avatar-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.avatar-preview-circle {
+  width: 96px;
+  height: 96px;
+}
+
+.avatar-preview-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.field-label {
+  font-size: 14px;
+  color: var(--text-secondary);
+  font-weight: 500;
+  margin-bottom: var(--space-2);
+  display: block;
+}
+
+.mobile-input {
+  width: 100%;
+  height: 48px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 16px;
+}
+
+.mobile-input:focus {
+  outline: none;
+  border-color: var(--gold-primary);
+}
+
+.code-input {
+  height: 56px;
+  font-size: 28px;
+  text-align: center;
+  letter-spacing: 0.18em;
+  font-weight: 600;
+}
+
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 64px);
+  justify-content: center;
+  gap: var(--space-3);
+  max-height: none;
+  overflow: visible;
+  padding: var(--space-1);
+}
+
+.avatar-option {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out), border-color 140ms var(--ease-out), box-shadow 140ms var(--ease-out);
+}
+
+.avatar-option .avatar-img {
+  border: 1.5px solid rgba(229, 195, 130, 0.28);
+}
+
+.avatar-option.selected {
+  border-color: var(--gold-primary);
+  transform: scale(1.06);
+  box-shadow: 0 0 14px rgba(229, 195, 130, 0.28);
+}
+
+.avatar-option.selected .avatar-img {
+  border-color: transparent;
+}
+
+.avatar-option svg,
+.avatar-option .avatar-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.join-error {
+  color: var(--status-error);
+  font-size: 14px;
+  text-align: center;
+  min-height: 20px;
+}
+
+.btn-join-submit {
+  width: 100%;
+  height: 48px;
+  font-size: 16px;
+}
+
+/* ---------- Лобби ожидания ---------- */
+.waiting-box {
+  margin: auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.waiting-avatar {
+  width: 104px;
+  height: 104px;
+}
+
+.waiting-title {
+  font-size: 24px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.waiting-subtitle {
+  color: var(--text-secondary);
+  font-size: 15px;
+  max-width: 280px;
+}
+
+/* ---------- Игровой экран 5x5 ---------- */
+.card-screen {
+  padding: var(--space-3);
+  justify-content: space-between;
+}
+
+.card-header {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.player-pill {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.player-pill-avatar {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+}
+
+.player-pill-avatar .avatar-img {
+  border-width: 1.5px;
+}
+
+.player-pill-name {
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-badges {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.mini-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.mini-badge.gold {
+  background: var(--gold-tint);
+  border-color: var(--border-accent);
+  color: var(--gold-bright);
+}
+
+/* Строго квадратное поле 5x5 по центру экрана */
+.bingo-board-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: var(--space-2) 0;
+}
+
+.bingo-grid {
+  width: min(100%, calc(100dvh - 84px));
+  max-width: 480px;
+  aspect-ratio: 1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.bingo-cell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms var(--ease-out), background-color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+}
+
+.bingo-cell:active {
+  transform: scale(0.97);
+}
+
+.cell-artist-only {
+  font-size: clamp(10px, 2.7vw, 13px);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: 0;
+  color: var(--text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+/* Состояние 2: Зачёркнутая (круглый штамп-отметка) */
+.bingo-cell.marked {
+  background: var(--ruby-tint);
+  border-color: var(--ruby-primary);
+}
+
+.bingo-cell.marked .cell-artist-only {
+  opacity: 0.72;
+}
+
+.cell-stamp {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ruby-primary);
+  color: var(--text-primary);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+}
+
+.cell-stamp svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.bingo-cell.marked .cell-stamp {
+  display: flex;
+}
+
+/* Состояние 3: Часть Бинго */
+.bingo-cell.bingo-line,
+.bingo-cell.bingo-line.marked {
+  border-color: var(--gold-primary);
+  background: var(--gold-tint);
+}
+
+.bingo-cell.bingo-line .cell-artist-only {
+  opacity: 1;
+  color: var(--text-primary);
+}
+
+.bingo-cell.bingo-line .cell-stamp {
+  background: var(--gold-primary);
+  color: #0B1713;
+}
+
+/* Состояние 4: Отказ античита */
+.bingo-cell.rejected {
+  border-color: var(--status-error) !important;
+  animation: cellShake 300ms var(--ease-out);
+}
+
+@keyframes cellShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-3px); }
+}
+
+/* Тост и Long-press плашка */
+.toast {
+  position: fixed;
+  top: var(--space-4);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ruby-dark);
+  border: 1px solid var(--status-error);
+  color: var(--text-primary);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  font-weight: 500;
+  z-index: 50;
+  white-space: nowrap;
+}
+
+.longpress-popover {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 17, 14, 0.76);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
+  z-index: 60;
+}
+
+.longpress-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-accent);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5) var(--space-6);
+  text-align: center;
+  max-width: 340px;
+  width: 100%;
+}
+
+.longpress-box h3 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
