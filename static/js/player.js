@@ -7,6 +7,11 @@
   let toastTimer = null;
   let longPressTimer = null;
   let ignoreNextClick = false;
+  let playerPollTimer = null;
+  let lastRoundVersion = 0;
+  let wsConnectedOnce = false;
+  let currentScreen = null;
+  let httpFallbackStarted = false;
 
   // Проверяем URL вида /join/1234
   const joinMatch = location.pathname.match(/^\/join\/(\d+)$/);
@@ -40,6 +45,7 @@
   });
 
   function showScreen(name) {
+    currentScreen = name;
     document.getElementById('screen-code').classList.toggle('hidden', name !== 'code');
     document.getElementById('screen-profile').classList.toggle('hidden', name !== 'profile');
     document.getElementById('screen-waiting').classList.toggle('hidden', name !== 'waiting');
@@ -107,11 +113,112 @@
     if (e.key === 'Enter') submitProfile();
   });
 
+  function stopPlayerPolling() {
+    if (playerPollTimer) {
+      clearInterval(playerPollTimer);
+      playerPollTimer = null;
+    }
+  }
+
+  function handleJoined(code, data) {
+    playerState = data.player;
+    lastRoundVersion = data.round_version || 0;
+    sessionStorage.setItem(`melolato_pid_${code}`, playerState.id);
+    sessionStorage.setItem(`melolato_name_${code}`, playerState.name);
+    sessionStorage.setItem(`melolato_avatar_${code}`, playerState.avatar_id);
+
+    if (data.room_status === 'lobby') {
+      showWaiting();
+    } else {
+      showCard(data.current_index);
+    }
+  }
+
+  function handleMarkResult(res) {
+    if (res.accepted) {
+      playerState.marked = res.marked;
+      playerState.bingo_cells = res.bingo_cells;
+      playerState.bingo_count = res.bingo_count;
+      renderGrid();
+    } else {
+      const cell = document.querySelector(
+        `.bingo-cell[data-row="${res.row}"][data-col="${res.col}"]`
+      );
+      if (cell) {
+        cell.classList.remove('rejected');
+        void cell.offsetWidth;
+        cell.classList.add('rejected');
+      }
+      showToast(res.reason || 'Этот исполнитель ещё не играл');
+    }
+  }
+
+  async function pollPlayerState(code) {
+    if (!playerState) return;
+    try {
+      const resp = await fetch(`/api/rooms/${code}/players/${playerState.id}/state`);
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if ((data.round_version || 0) !== lastRoundVersion) {
+        lastRoundVersion = data.round_version || 0;
+        playerState = data.player;
+        showCard(data.current_index);
+        return;
+      }
+      if (data.status === 'lobby') {
+        if (currentScreen !== 'waiting') showWaiting();
+      } else {
+        if (currentScreen !== 'card') {
+          showCard(data.current_index);
+        } else {
+          document.getElementById('badge-track').textContent = `№${(data.current_index || 0) + 1}`;
+        }
+      }
+    } catch (e) {
+      // Игнорируем временную ошибку сети
+    }
+  }
+
+  async function startPlayerHttpFallback(code, name, avatarId, existingPid) {
+    if (!playerState) {
+      try {
+        const resp = await fetch(`/api/rooms/${code}/players/join`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name,
+            avatar_id: avatarId,
+            player_id: existingPid,
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          document.getElementById('profile-error').textContent = data.detail || 'Не удалось войти в комнату';
+          showScreen('profile');
+          return;
+        }
+        handleJoined(code, data);
+      } catch (e) {
+        document.getElementById('profile-error').textContent = 'Ошибка соединения с сервером';
+        showScreen('profile');
+        return;
+      }
+    }
+    if (!playerPollTimer) {
+      playerPollTimer = setInterval(() => pollPlayerState(code), 2000);
+    }
+  }
+
   function connectPlayerWs(code, name, avatarId, existingPid) {
+    wsConnectedOnce = false;
+    httpFallbackStarted = false;
+    stopPlayerPolling();
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     ws = new WebSocket(`${proto}//${location.host}/ws/player/${code}`);
 
     ws.onopen = () => {
+      wsConnectedOnce = true;
+      stopPlayerPolling();
       ws.send(
         JSON.stringify({
           action: 'join',
@@ -130,16 +237,7 @@
       }
 
       if (msg.type === 'joined') {
-        playerState = msg.data.player;
-        sessionStorage.setItem(`melolato_pid_${code}`, playerState.id);
-        sessionStorage.setItem(`melolato_name_${code}`, playerState.name);
-        sessionStorage.setItem(`melolato_avatar_${code}`, playerState.avatar_id);
-
-        if (msg.data.room_status === 'lobby') {
-          showWaiting();
-        } else {
-          showCard(msg.data.current_index);
-        }
+        handleJoined(code, msg.data);
       } else if (msg.type === 'room_state') {
         if (!playerState) return;
         if (msg.data.status === 'lobby') {
@@ -151,20 +249,23 @@
         playerState = msg.data;
         showCard(0);
       } else if (msg.type === 'mark_accepted') {
-        playerState.marked = msg.data.marked;
-        playerState.bingo_cells = msg.data.bingo_cells;
-        playerState.bingo_count = msg.data.bingo_count;
-        renderGrid();
+        handleMarkResult(msg.data);
       } else if (msg.type === 'mark_rejected') {
-        const cell = document.querySelector(
-          `.bingo-cell[data-row="${msg.data.row}"][data-col="${msg.data.col}"]`
-        );
-        if (cell) {
-          cell.classList.remove('rejected');
-          void cell.offsetWidth;
-          cell.classList.add('rejected');
-        }
-        showToast(msg.data.reason || 'Этот исполнитель ещё не играл');
+        handleMarkResult(msg.data);
+      }
+    };
+
+    ws.onerror = () => {
+      if (!httpFallbackStarted) {
+        httpFallbackStarted = true;
+        startPlayerHttpFallback(code, name, avatarId, existingPid);
+      }
+    };
+
+    ws.onclose = () => {
+      if (!httpFallbackStarted) {
+        httpFallbackStarted = true;
+        startPlayerHttpFallback(code, name, avatarId, existingPid);
       }
     };
   }
@@ -232,13 +333,26 @@
         cell.addEventListener('pointerleave', cancelPress);
         cell.addEventListener('pointercancel', cancelPress);
 
-        cell.addEventListener('click', () => {
+        cell.addEventListener('click', async () => {
           if (ignoreNextClick) {
             ignoreNextClick = false;
             return;
           }
           if (ws && ws.readyState === WebSocket.OPEN) {
             ws.send(JSON.stringify({ action: 'mark_cell', row: r, col: c }));
+          } else if (roomCode && playerState) {
+            try {
+              const resp = await fetch(`/api/rooms/${roomCode}/players/${playerState.id}/mark`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ row: r, col: c }),
+              });
+              if (!resp.ok) return;
+              const res = await resp.json();
+              handleMarkResult(res);
+            } catch (e) {
+              // Игнорируем временную ошибку сети
+            }
           }
         });
 

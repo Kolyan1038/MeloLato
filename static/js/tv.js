@@ -18,6 +18,10 @@
   let trackResolveSeq = 0;
   let isDraggingProgress = false;
   let volumeLevel = 0.85;
+  let hostPollTimer = null;
+  let bingoCursor = 0;
+  let wsConnectedOnce = false;
+  let isPollingHost = false;
 
   function useDemoPlayback() {
     return demoMode || (!isResolvingTrack && !currentYmId);
@@ -209,9 +213,52 @@
     document.getElementById('screen-game').classList.toggle('hidden', name !== 'game');
   }
 
+  function stopHostPolling() {
+    if (hostPollTimer) {
+      clearInterval(hostPollTimer);
+      hostPollTimer = null;
+    }
+  }
+
+  async function pollHostState(code) {
+    if (isPollingHost || !code) return;
+    isPollingHost = true;
+    try {
+      const resp = await fetch(`/api/rooms/${code}/host/state?since_bingo=${bingoCursor}`);
+      if (!resp.ok) return;
+      const data = await resp.json();
+      state = data.state;
+      if (typeof data.next_bingo_cursor === 'number') {
+        bingoCursor = data.next_bingo_cursor;
+      }
+      if (Array.isArray(data.bingo_events)) {
+        data.bingo_events.forEach((ev) => fireworks.enqueue(ev));
+      }
+      renderState();
+    } catch (e) {
+      // Игнорируем временные сетевые сбои при опросе
+    } finally {
+      isPollingHost = false;
+    }
+  }
+
+  function startHostPolling(code) {
+    if (hostPollTimer) return;
+    pollHostState(code);
+    hostPollTimer = setInterval(() => pollHostState(code), 1500);
+  }
+
   function connectHostWs(code) {
+    wsConnectedOnce = false;
+    bingoCursor = 0;
+    stopHostPolling();
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     ws = new WebSocket(`${proto}//${location.host}/ws/host/${code}`);
+
+    ws.onopen = () => {
+      wsConnectedOnce = true;
+      stopHostPolling();
+    };
 
     ws.onmessage = (event) => {
       const msg = JSON.parse(event.data);
@@ -222,11 +269,34 @@
         fireworks.enqueue(msg.data);
       }
     };
+
+    ws.onerror = () => {
+      startHostPolling(code);
+    };
+
+    ws.onclose = () => {
+      startHostPolling(code);
+    };
   }
 
-  function sendHost(action, extra = {}) {
+  async function sendHost(action, extra = {}) {
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify({ action, ...extra }));
+      return;
+    }
+    if (!roomCode) return;
+    try {
+      const resp = await fetch(`/api/rooms/${roomCode}/host/action`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, ...extra }),
+      });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      state = data.state;
+      renderState();
+    } catch (e) {
+      // Игнорируем временную ошибку сети
     }
   }
 
@@ -236,7 +306,11 @@
     if (state.status === 'lobby') {
       showScreen('lobby');
       document.getElementById('lobby-room-code').textContent = state.code;
-      document.getElementById('lobby-qr-img').src = `/api/rooms/${state.code}/qr.svg`;
+      const lobbyQr = document.getElementById('lobby-qr-img');
+      if (lobbyQr.dataset.roomCode !== state.code) {
+        lobbyQr.dataset.roomCode = state.code;
+        lobbyQr.src = `/api/rooms/${state.code}/qr.svg`;
+      }
       renderLobbyPlayers(state.leaderboard || []);
       return;
     }
@@ -253,7 +327,11 @@
     document.getElementById('btn-show-qr-modal').classList.toggle('hidden', isPaper);
     document.getElementById('game-room-code').textContent = state.code;
     document.getElementById('modal-room-code').textContent = state.code;
-    document.getElementById('modal-qr-img').src = `/api/rooms/${state.code}/qr.svg`;
+    const modalQr = document.getElementById('modal-qr-img');
+    if (modalQr.dataset.roomCode !== state.code) {
+      modalQr.dataset.roomCode = state.code;
+      modalQr.src = `/api/rooms/${state.code}/qr.svg`;
+    }
 
     renderLeaderboard(state.leaderboard || []);
     renderCurrentTrack();
@@ -333,7 +411,10 @@
     const coverEl = document.getElementById('vinyl-cover');
     const numEl = document.getElementById('vinyl-track-num');
     if (revealed && currentYmId && !demoMode) {
-      coverEl.src = `/api/cover/${currentYmId}`;
+      if (coverEl.dataset.ymId !== String(currentYmId)) {
+        coverEl.dataset.ymId = String(currentYmId);
+        coverEl.src = `/api/cover/${currentYmId}`;
+      }
       coverEl.classList.remove('hidden');
       numEl.classList.add('hidden');
     } else {

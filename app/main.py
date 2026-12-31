@@ -36,6 +36,24 @@ class CreateRoomRequest(BaseModel):
     playlist_url: Optional[str] = None
 
 
+class HostActionRequest(BaseModel):
+    action: str
+    revealed: Optional[bool] = None
+    enabled: Optional[bool] = None
+    is_playing: Optional[bool] = None
+
+
+class PlayerJoinRequest(BaseModel):
+    name: str = ""
+    avatar_id: str = "mandarin"
+    player_id: Optional[str] = None
+
+
+class PlayerMarkRequest(BaseModel):
+    row: int
+    col: int
+
+
 # -------------------- HTML-страницы --------------------
 
 
@@ -242,6 +260,160 @@ async def _broadcast_room_state(room_code: str) -> None:
         await _send_safe(ws, player_payload)
 
 
+async def _process_host_action(code: str, msg: dict[str, Any]) -> dict[str, Any]:
+    room = game_manager.get_room(code)
+    if not room:
+        raise HTTPException(status_code=404, detail="Комната не найдена.")
+
+    action = msg.get("action")
+
+    if action == "start_game":
+        game_manager.start_game(code)
+        await _broadcast_room_state(code)
+    elif action == "next_track":
+        game_manager.next_track(code)
+        await _broadcast_room_state(code)
+    elif action == "prev_track":
+        game_manager.prev_track(code)
+        await _broadcast_room_state(code)
+    elif action == "toggle_answer":
+        game_manager.toggle_answer(code, msg.get("revealed"))
+        await _broadcast_room_state(code)
+    elif action == "toggle_karaoke":
+        game_manager.toggle_karaoke(code, msg.get("enabled"))
+        await _broadcast_room_state(code)
+    elif action == "set_playing":
+        game_manager.set_playing(code, bool(msg.get("is_playing")))
+        await _broadcast_room_state(code)
+    elif action == "restart_shuffle":
+        game_manager.restart_and_shuffle(code)
+        room.round_version += 1
+        await _broadcast_room_state(code)
+        for pid, p_ws in list(room.player_ws.items()):
+            player = room.players.get(pid)
+            if player:
+                await _send_safe(
+                    p_ws,
+                    {
+                        "type": "game_restarted",
+                        "data": player.to_player_state_dict(),
+                    },
+                )
+    elif action == "end_game":
+        game_manager.end_game(code)
+        await _broadcast_room_state(code)
+
+    return game_manager.get_room_state_for_host(room)
+
+
+async def _process_player_mark(
+    code: str, player_id: str, row: int, col: int
+) -> dict[str, Any]:
+    room = game_manager.get_room(code)
+    if not room:
+        raise HTTPException(status_code=404, detail="Комната не найдена.")
+    if player_id not in room.players:
+        raise HTTPException(status_code=404, detail="Игрок не найден.")
+
+    res = game_manager.mark_cell(code, player_id, row, col)
+    if res["accepted"]:
+        player = room.players.get(player_id)
+        if res["new_lines"] and player:
+            total_bingo = len(player.completed_lines)
+            for idx, _ in enumerate(res["new_lines"]):
+                bingo_num = total_bingo - len(res["new_lines"]) + idx + 1
+                event_data = {
+                    "player_id": player.id,
+                    "name": player.name,
+                    "avatar_id": player.avatar_id,
+                    "bingo_number": bingo_num,
+                }
+                room.bingo_events.append(event_data)
+                await _send_safe(
+                    room.host_ws,
+                    {
+                        "type": "bingo_event",
+                        "data": event_data,
+                    },
+                )
+        await _broadcast_room_state(code)
+    return res
+
+
+@app.get("/api/rooms/{code}/host/state")
+async def api_host_state(code: str, since_bingo: int = 0) -> dict[str, Any]:
+    room = game_manager.get_room(code)
+    if not room:
+        raise HTTPException(status_code=404, detail="Комната не найдена.")
+    cursor = max(0, since_bingo)
+    return {
+        "state": game_manager.get_room_state_for_host(room),
+        "bingo_events": room.bingo_events[cursor:],
+        "next_bingo_cursor": len(room.bingo_events),
+    }
+
+
+@app.post("/api/rooms/{code}/host/action")
+async def api_host_action(code: str, payload: HostActionRequest) -> dict[str, Any]:
+    room = game_manager.get_room(code)
+    if not room:
+        raise HTTPException(status_code=404, detail="Комната не найдена.")
+    host_state = await _process_host_action(code, payload.model_dump(exclude_none=True))
+    return {
+        "state": host_state,
+        "next_bingo_cursor": len(room.bingo_events),
+    }
+
+
+@app.post("/api/rooms/{code}/players/join")
+async def api_player_join(code: str, payload: PlayerJoinRequest) -> dict[str, Any]:
+    room = game_manager.get_room(code)
+    if not room:
+        raise HTTPException(status_code=404, detail="Комната не найдена.")
+    try:
+        player = game_manager.join_player(
+            code=code,
+            name=payload.name,
+            avatar_id=payload.avatar_id,
+            player_id=payload.player_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    await _broadcast_room_state(code)
+    return {
+        "player": player.to_player_state_dict(),
+        "room_status": room.status,
+        "current_index": room.current_index,
+        "total_tracks": len(room.playlist),
+        "round_version": room.round_version,
+    }
+
+
+@app.get("/api/rooms/{code}/players/{player_id}/state")
+async def api_player_state(code: str, player_id: str) -> dict[str, Any]:
+    room = game_manager.get_room(code)
+    if not room:
+        raise HTTPException(status_code=404, detail="Комната не найдена.")
+    player = room.players.get(player_id)
+    if not player:
+        raise HTTPException(status_code=404, detail="Игрок не найден.")
+    return {
+        "status": room.status,
+        "current_index": room.current_index,
+        "total_tracks": len(room.playlist),
+        "round_version": room.round_version,
+        "player": player.to_player_state_dict(),
+    }
+
+
+@app.post("/api/rooms/{code}/players/{player_id}/mark")
+async def api_player_mark(
+    code: str, player_id: str, payload: PlayerMarkRequest
+) -> dict[str, Any]:
+    return await _process_player_mark(code, player_id, payload.row, payload.col)
+
+
 @app.websocket("/ws/host/{code}")
 async def ws_host(websocket: WebSocket, code: str) -> None:
     room = game_manager.get_room(code)
@@ -259,42 +431,7 @@ async def ws_host(websocket: WebSocket, code: str) -> None:
     try:
         while True:
             msg = await websocket.receive_json()
-            action = msg.get("action")
-
-            if action == "start_game":
-                game_manager.start_game(code)
-                await _broadcast_room_state(code)
-            elif action == "next_track":
-                game_manager.next_track(code)
-                await _broadcast_room_state(code)
-            elif action == "prev_track":
-                game_manager.prev_track(code)
-                await _broadcast_room_state(code)
-            elif action == "toggle_answer":
-                game_manager.toggle_answer(code, msg.get("revealed"))
-                await _broadcast_room_state(code)
-            elif action == "toggle_karaoke":
-                game_manager.toggle_karaoke(code, msg.get("enabled"))
-                await _broadcast_room_state(code)
-            elif action == "set_playing":
-                game_manager.set_playing(code, bool(msg.get("is_playing")))
-                await _broadcast_room_state(code)
-            elif action == "restart_shuffle":
-                game_manager.restart_and_shuffle(code)
-                await _broadcast_room_state(code)
-                for pid, p_ws in list(room.player_ws.items()):
-                    player = room.players.get(pid)
-                    if player:
-                        await _send_safe(
-                            p_ws,
-                            {
-                                "type": "game_restarted",
-                                "data": player.to_player_state_dict(),
-                            },
-                        )
-            elif action == "end_game":
-                game_manager.end_game(code)
-                await _broadcast_room_state(code)
+            await _process_host_action(code, msg)
     except WebSocketDisconnect:
         if room.host_ws is websocket:
             room.host_ws = None
@@ -356,29 +493,10 @@ async def ws_player(websocket: WebSocket, code: str) -> None:
 
                 row = int(msg.get("row", -1))
                 col = int(msg.get("col", -1))
-                res = game_manager.mark_cell(code, player_id, row, col)
+                res = await _process_player_mark(code, player_id, row, col)
 
                 if res["accepted"]:
                     await _send_safe(websocket, {"type": "mark_accepted", "data": res})
-                    player = room.players.get(player_id)
-                    if res["new_lines"] and player:
-                        # Отправляем событие салюта на ТВ для каждого нового Бинго
-                        total_bingo = len(player.completed_lines)
-                        for idx, _ in enumerate(res["new_lines"]):
-                            bingo_num = total_bingo - len(res["new_lines"]) + idx + 1
-                            await _send_safe(
-                                room.host_ws,
-                                {
-                                    "type": "bingo_event",
-                                    "data": {
-                                        "player_id": player.id,
-                                        "name": player.name,
-                                        "avatar_id": player.avatar_id,
-                                        "bingo_number": bingo_num,
-                                    },
-                                },
-                            )
-                    await _broadcast_room_state(code)
                 else:
                     await _send_safe(websocket, {"type": "mark_rejected", "data": res})
 

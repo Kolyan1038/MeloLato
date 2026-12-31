@@ -152,4 +152,6 @@ class Room:
     players: dict[str, Player] = field(default_factory=dict)
     host_ws: Any = None
     player_ws: dict[str, Any] = field(default_factory=dict)
+    bingo_events: list[dict[str, Any]] = field(default_factory=list)
+    round_version: int = 0
     created_at: float = 0.0
