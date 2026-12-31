@@ -30,6 +30,7 @@
 
   /* Статусы */
   --status-success: #4CC38A;
+  --success-tint: rgba(76, 195, 138, 0.16);
   --status-error: #E5484D;
 
   /* Светлая подложка строго для QR-кода */

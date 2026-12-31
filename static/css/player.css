@@ -296,8 +296,8 @@ body.player-body {
 
 /* Состояние 2: Зачёркнутая (круглый штамп-отметка) */
 .bingo-cell.marked {
-  background: var(--ruby-tint);
-  border-color: var(--ruby-primary);
+  background: var(--success-tint);
+  border-color: var(--status-success);
 }
 
 .bingo-cell.marked .cell-artist-only {
@@ -311,8 +311,8 @@ body.player-body {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--ruby-primary);
-  color: var(--text-primary);
+  background: var(--status-success);
+  color: #0B1713;
   display: none;
   align-items: center;
   justify-content: center;
