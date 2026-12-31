@@ -115,9 +115,19 @@
 
   function stopPlayerPolling() {
     if (playerPollTimer) {
-      clearInterval(playerPollTimer);
+      clearTimeout(playerPollTimer);
       playerPollTimer = null;
     }
+  }
+
+  function getPlayerPollDelay() {
+    return currentScreen === 'waiting' ? 5000 : 10000;
+  }
+
+  function schedulePlayerPoll(code, delayMs) {
+    stopPlayerPolling();
+    if (!code || !playerState) return;
+    playerPollTimer = setTimeout(() => pollPlayerState(code), delayMs);
   }
 
   function handleJoined(code, data) {
@@ -155,17 +165,24 @@
 
   async function pollPlayerState(code) {
     if (!playerState) return;
+    if (document.hidden) {
+      schedulePlayerPoll(code, 10000);
+      return;
+    }
+    let nextDelay = getPlayerPollDelay();
     try {
       const resp = await fetch(`/api/rooms/${code}/players/${playerState.id}/state`);
+      if (resp.status === 429) {
+        nextDelay = 15000;
+        return;
+      }
       if (!resp.ok) return;
       const data = await resp.json();
       if ((data.round_version || 0) !== lastRoundVersion) {
         lastRoundVersion = data.round_version || 0;
         playerState = data.player;
         showCard(data.current_index);
-        return;
-      }
-      if (data.status === 'lobby') {
+      } else if (data.status === 'lobby') {
         if (currentScreen !== 'waiting') showWaiting();
       } else {
         if (currentScreen !== 'card') {
@@ -174,8 +191,11 @@
           document.getElementById('badge-track').textContent = `№${(data.current_index || 0) + 1}`;
         }
       }
+      nextDelay = getPlayerPollDelay();
     } catch (e) {
       // Игнорируем временную ошибку сети
+    } finally {
+      schedulePlayerPoll(code, nextDelay);
     }
   }
 
@@ -205,7 +225,7 @@
       }
     }
     if (!playerPollTimer) {
-      playerPollTimer = setInterval(() => pollPlayerState(code), 2000);
+      schedulePlayerPoll(code, getPlayerPollDelay());
     }
   }
 

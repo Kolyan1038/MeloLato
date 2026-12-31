@@ -215,16 +215,41 @@
 
   function stopHostPolling() {
     if (hostPollTimer) {
-      clearInterval(hostPollTimer);
+      clearTimeout(hostPollTimer);
       hostPollTimer = null;
     }
   }
 
+  function getHostPollDelay() {
+    if (state && state.status === 'lobby') return 4000;
+    return 5000;
+  }
+
+  function scheduleHostPoll(code, delayMs) {
+    stopHostPolling();
+    if (!code) return;
+    if (state && (state.mode === 'paper' || state.status === 'finished')) return;
+    hostPollTimer = setTimeout(() => pollHostState(code), delayMs);
+  }
+
   async function pollHostState(code) {
     if (isPollingHost || !code) return;
+    if (state && (state.mode === 'paper' || state.status === 'finished')) {
+      stopHostPolling();
+      return;
+    }
+    if (document.hidden) {
+      scheduleHostPoll(code, 5000);
+      return;
+    }
     isPollingHost = true;
+    let nextDelay = getHostPollDelay();
     try {
       const resp = await fetch(`/api/rooms/${code}/host/state?since_bingo=${bingoCursor}`);
+      if (resp.status === 429) {
+        nextDelay = 15000;
+        return;
+      }
       if (!resp.ok) return;
       const data = await resp.json();
       state = data.state;
@@ -235,17 +260,18 @@
         data.bingo_events.forEach((ev) => fireworks.enqueue(ev));
       }
       renderState();
+      nextDelay = getHostPollDelay();
     } catch (e) {
       // Игнорируем временные сетевые сбои при опросе
     } finally {
       isPollingHost = false;
+      scheduleHostPoll(code, nextDelay);
     }
   }
 
   function startHostPolling(code) {
     if (hostPollTimer) return;
     pollHostState(code);
-    hostPollTimer = setInterval(() => pollHostState(code), 1500);
   }
 
   function connectHostWs(code) {
@@ -295,6 +321,9 @@
       const data = await resp.json();
       state = data.state;
       renderState();
+      if (hostPollTimer) {
+        scheduleHostPoll(roomCode, getHostPollDelay());
+      }
     } catch (e) {
       // Игнорируем временную ошибку сети
     }
